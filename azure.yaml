@@ -6,7 +6,11 @@ infra:
   path: ./infra
 
 hooks:
-  # Generates MCP_API_KEY and sets FABRIC_CAPACITY_ADMIN (signed-in user) when missing.
+  # Generates MCP_API_KEY and sets FABRIC_CAPACITY_ADMIN (signed-in user) when missing. azd validates the Bicep
+  # parameters before the preprovision hook runs, so `azd up` runs the same script first as its preup hook.
+  preup:
+    shell: sh
+    run: scripts/preprovision.sh
   preprovision:
     shell: sh
     run: scripts/preprovision.sh

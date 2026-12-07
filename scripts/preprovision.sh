@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Creates the values the infra needs once per azd environment (MCP_API_KEY, FABRIC_CAPACITY_ADMIN).
-# Also registered as the azd preprovision hook; run it once manually before the first `azd provision`, because azd
-# validates the Bicep parameters before hooks run.
+# Registered as the azd preup and preprovision hooks. azd validates the Bicep parameters before preprovision hooks run,
+# so a first `azd provision` (without `azd up`) needs this script run manually once.
 set -eu
 has() { azd env get-values 2>/dev/null | grep -q "^$1=\"..*\""; }
 if ! has MCP_API_KEY; then

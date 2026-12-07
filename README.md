@@ -30,7 +30,7 @@ This project provisions all of its own Azure and Fabric resources.
   to run the server locally.
 - A Claude account (the Free plan allows one custom connector).
 
-### Deploy in 7 steps
+### Deploy in 6 steps
 
 1. **Clone the repository and install the Python dependencies** (used by the setup scripts and tests):
 
@@ -53,23 +53,18 @@ This project provisions all of its own Azure and Fabric resources.
    azd env new foundry-fabric-claude-demo --location eastus2
    ```
 
-4. **Generate the API key and set the Fabric capacity admin** (once per environment):
-
-   ```bash
-   sh scripts/preprovision.sh
-   ```
-
-5. **Provision and deploy everything** (~20-25 minutes the first time):
+4. **Provision and deploy everything** (~20-25 minutes the first time):
 
    ```bash
    azd up
    ```
 
-   This creates the Azure resources, sets up Fabric (workspace, lakehouse, data ingestion, 4 data agents) and Foundry
+   The `preup` hook first generates the API key (`MCP_API_KEY`) and sets you as Fabric capacity admin. Then this
+   creates the Azure resources, sets up Fabric (workspace, lakehouse, data ingestion, 4 data agents) and Foundry
    (connections, specialists, synthesizer), then builds and deploys the MCP server. See
    [Deployment details](#deployment-details).
 
-6. **Verify.** Wait ~10 minutes after step 5 for the new Fabric permissions to apply, then run:
+5. **Verify.** Wait ~10 minutes after step 4 for the new Fabric permissions to apply, then run:
 
    ```bash
    .venv/bin/python scripts/smoke_test.py
@@ -78,7 +73,7 @@ This project provisions all of its own Azure and Fabric resources.
    It checks that requests without a valid key get 401, then asks a question and prints the steps, the answer and
    the per-step timings.
 
-7. **Connect Claude.** Print the connector URL:
+6. **Connect Claude.** Print the connector URL:
 
    ```bash
    echo "$(azd env get-value MCP_URL)?key=$(azd env get-value MCP_API_KEY)"
@@ -217,8 +212,10 @@ All in resource group `rg-<azd env name>` (default `rg-foundry-fabric-claude-dem
 
 ## Deployment details
 
-`scripts/preprovision.sh` must run once before the first `azd provision`, because azd validates the Bicep
-parameters (`MCP_API_KEY`, `FABRIC_CAPACITY_ADMIN`) before it runs hooks.
+[preprovision.sh](scripts/preprovision.sh) generates `MCP_API_KEY` and sets `FABRIC_CAPACITY_ADMIN` when they are
+missing. It runs as the `preup` hook of `azd up` and the `preprovision` hook of `azd provision`. azd checks the Bicep
+parameters before preprovision hooks run, so if you start a new environment with `azd provision` instead of `azd up`,
+run `sh scripts/preprovision.sh` once first.
 
 `azd provision` creates the Azure resources, then the postprovision hook ([postprovision.sh](scripts/postprovision.sh))
 runs, in order (all idempotent, ~15 min the first time):
