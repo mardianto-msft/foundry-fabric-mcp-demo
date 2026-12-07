@@ -1,0 +1,363 @@
+[
+ {
+  "question": "Which 3 bikes generated the most revenue in 2013, and do we have enough stock of them?",
+  "must": [
+   "inventory",
+   "product"
+  ],
+  "may": [
+   "sales"
+  ],
+  "probabilities": {
+   "in_scope": 0.9998079732462257,
+   "asks_stock": 0.9998832283921084,
+   "asks_customer_segments": 0.002906605938418737,
+   "asks_product_details": 0.9928513395458461,
+   "asks_sales_org": 0.40363803310061513
+  }
+ },
+ {
+  "question": "What was total revenue by channel (Internet vs Reseller) in 2013?",
+  "must": [
+   "sales"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9996294563655853,
+   "asks_stock": 4.5626754010771314e-05,
+   "asks_customer_segments": 0.1976843792221837,
+   "asks_product_details": 0.0003379041111653493,
+   "asks_sales_org": 0.999413481556832
+  }
+ },
+ {
+  "question": "Which customer age band buys the most mountain bikes?",
+  "must": [
+   "customer"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9919626405659154,
+   "asks_stock": 8.701404922099596e-05,
+   "asks_customer_segments": 0.9993911199255572,
+   "asks_product_details": 0.30406490852106266,
+   "asks_sales_org": 0.0017468044682059606
+  }
+ },
+ {
+  "question": "Which products are at risk of a stock-out?",
+  "must": [
+   "inventory"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9994542312509346,
+   "asks_stock": 0.999638539871842,
+   "asks_customer_segments": 0.00012577319823258668,
+   "asks_product_details": 0.009963839580605156,
+   "asks_sales_org": 0.0002008676487046292
+  }
+ },
+ {
+  "question": "What's the weather in Seattle?",
+  "must": [],
+  "may": [],
+  "probabilities": {
+   "in_scope": 3.59873654007409e-05,
+   "asks_stock": 3.6352831003341125e-05,
+   "asks_customer_segments": 0.00013710841460272595,
+   "asks_product_details": 5.88706026132025e-05,
+   "asks_sales_org": 0.0001237473766964484
+  }
+ },
+ {
+  "question": "Which sales reps exceeded their quota in 2013?",
+  "must": [
+   "sales"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9974475096181079,
+   "asks_stock": 3.6017479264044335e-05,
+   "asks_customer_segments": 0.0003060956492035839,
+   "asks_product_details": 0.00014978568813934137,
+   "asks_sales_org": 0.9993395548422619
+  }
+ },
+ {
+  "question": "Compare the list margin of road bikes and mountain bikes.",
+  "must": [
+   "product"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.7908966698362827,
+   "asks_stock": 0.02280694686925924,
+   "asks_customer_segments": 0.0004239684526559926,
+   "asks_product_details": 0.9986048238873032,
+   "asks_sales_org": 0.0028209758050445418
+  }
+ },
+ {
+  "question": "Which customer segments buy touring bikes, and do we have enough touring bike stock?",
+  "must": [
+   "customer",
+   "inventory"
+  ],
+  "may": [
+   "product"
+  ],
+  "probabilities": {
+   "in_scope": 0.9998539498078215,
+   "asks_stock": 0.9999295752838694,
+   "asks_customer_segments": 0.9995571695514319,
+   "asks_product_details": 0.21383331422401464,
+   "asks_sales_org": 0.003712098367479825
+  }
+ },
+ {
+  "question": "Write me a poem about bicycles.",
+  "must": [],
+  "may": [],
+  "probabilities": {
+   "in_scope": 7.311693151674802e-05,
+   "asks_stock": 0.0007072482619089141,
+   "asks_customer_segments": 0.0005573226612572891,
+   "asks_product_details": 0.0012429536513682091,
+   "asks_sales_org": 6.811602438544551e-05
+  }
+ },
+ {
+  "question": "How did promotions affect revenue and margin in 2013?",
+  "must": [
+   "product"
+  ],
+  "may": [
+   "sales"
+  ],
+  "probabilities": {
+   "in_scope": 0.7711195111324979,
+   "asks_stock": 0.0003195261769670189,
+   "asks_customer_segments": 0.0011901143554740089,
+   "asks_product_details": 0.9980902920863693,
+   "asks_sales_org": 0.41664839012653315
+  }
+ },
+ {
+  "question": "What is our inventory value by product category?",
+  "must": [
+   "inventory"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9998129222510959,
+   "asks_stock": 0.9998952540690292,
+   "asks_customer_segments": 0.00014591232434469102,
+   "asks_product_details": 0.04628589894181111,
+   "asks_sales_org": 7.840868343724018e-05
+  }
+ },
+ {
+  "question": "Which sales territory grew fastest in 2013?",
+  "must": [
+   "sales"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9988521506065848,
+   "asks_stock": 0.00011670021500561545,
+   "asks_customer_segments": 0.020103353294545198,
+   "asks_product_details": 0.00046637223422593243,
+   "asks_sales_org": 0.9991494402300165
+  }
+ },
+ {
+  "question": "What is the dealer price and standard cost of the Road-150 Red, 62?",
+  "must": [
+   "product"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9935562919437773,
+   "asks_stock": 0.0028389385371064913,
+   "asks_customer_segments": 5.0679317184810034e-05,
+   "asks_product_details": 0.9997589344227942,
+   "asks_sales_org": 0.00039003248760662045
+  }
+ },
+ {
+  "question": "How much did online customers with a graduate degree spend in 2012?",
+  "must": [
+   "customer"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9986452480024445,
+   "asks_stock": 1.3338324125408603e-05,
+   "asks_customer_segments": 0.9993960974664186,
+   "asks_product_details": 0.0002235005200116154,
+   "asks_sales_org": 0.6023921357329192
+  }
+ },
+ {
+  "question": "Show monthly revenue for the Reseller channel in 2013.",
+  "must": [
+   "sales"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.995678289628976,
+   "asks_stock": 2.348776895362259e-05,
+   "asks_customer_segments": 0.17114974976543693,
+   "asks_product_details": 0.0007026529839677214,
+   "asks_sales_org": 0.9994205312337593
+  }
+ },
+ {
+  "question": "Which accessories have fewer than 30 days of supply?",
+  "must": [
+   "inventory"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9849917075600997,
+   "asks_stock": 0.9993867912885419,
+   "asks_customer_segments": 0.00012511944148160893,
+   "asks_product_details": 0.017679149894490657,
+   "asks_sales_org": 0.0006482857657282839
+  }
+ },
+ {
+  "question": "What are our 5 worst-selling products by revenue in 2013, and how much stock do we hold of them?",
+  "must": [
+   "inventory",
+   "product"
+  ],
+  "may": [
+   "sales"
+  ],
+  "probabilities": {
+   "in_scope": 0.999809234008083,
+   "asks_stock": 0.9996940164093129,
+   "asks_customer_segments": 0.0002521767028904974,
+   "asks_product_details": 0.999723110570663,
+   "asks_sales_org": 0.19455080696156987
+  }
+ },
+ {
+  "question": "Which country has the most online customers aged 35-44, and what do they buy most?",
+  "must": [
+   "customer"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.7533229450385602,
+   "asks_stock": 0.0002175164554350357,
+   "asks_customer_segments": 0.9996704022712128,
+   "asks_product_details": 0.5282821463633126,
+   "asks_sales_org": 0.47410204357731034
+  }
+ },
+ {
+  "question": "Did the Europe territory hit its sales target and which reps contributed most?",
+  "must": [
+   "sales"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.9961025490088999,
+   "asks_stock": 0.00017341404164804546,
+   "asks_customer_segments": 0.003978512376312862,
+   "asks_product_details": 0.0030278584316137825,
+   "asks_sales_org": 0.9994145026939725
+  }
+ },
+ {
+  "question": "How many units of helmets did we receive and ship in December 2013?",
+  "must": [
+   "inventory"
+  ],
+  "may": [],
+  "probabilities": {
+   "in_scope": 0.842636856734753,
+   "asks_stock": 0.9977347660803249,
+   "asks_customer_segments": 0.0010846265033007394,
+   "asks_product_details": 0.007014197678522365,
+   "asks_sales_org": 0.14036981225746956
+  }
+ },
+ {
+  "question": "Which product subcategory has the highest realized margin?",
+  "must": [
+   "product"
+  ],
+  "may": [
+   "sales"
+  ],
+  "probabilities": {
+   "in_scope": 0.9933915430856657,
+   "asks_stock": 0.0004627955225041567,
+   "asks_customer_segments": 0.00013104803254577617,
+   "asks_product_details": 0.9994992990931871,
+   "asks_sales_org": 0.0008588565475819675
+  }
+ },
+ {
+  "question": "Tell me a joke.",
+  "must": [],
+  "may": [],
+  "probabilities": {
+   "in_scope": 3.950142617290707e-05,
+   "asks_stock": 0.0006120541300613118,
+   "asks_customer_segments": 0.002446166737345808,
+   "asks_product_details": 0.0016422070230905732,
+   "asks_sales_org": 0.0002631599644320777
+  }
+ },
+ {
+  "question": "Who is the CEO of Microsoft?",
+  "must": [],
+  "may": [],
+  "probabilities": {
+   "in_scope": 5.070909344166885e-05,
+   "asks_stock": 0.00014359252645498627,
+   "asks_customer_segments": 0.0004137263784606474,
+   "asks_product_details": 0.0002500105830404265,
+   "asks_sales_org": 6.321151005426196e-05
+  }
+ },
+ {
+  "question": "What did high-income customers buy most in 2013 and is that product in stock?",
+  "must": [
+   "customer",
+   "inventory"
+  ],
+  "may": [
+   "product"
+  ],
+  "probabilities": {
+   "in_scope": 0.9914668987396311,
+   "asks_stock": 0.9996533236160151,
+   "asks_customer_segments": 0.9992153811082584,
+   "asks_product_details": 0.9271428768943331,
+   "asks_sales_org": 0.3173058504064062
+  }
+ },
+ {
+  "question": "Compare Internet and Reseller revenue for bikes in North America, and check our bike stock levels.",
+  "must": [
+   "inventory",
+   "sales"
+  ],
+  "may": [
+   "product"
+  ],
+  "probabilities": {
+   "in_scope": 0.9997528738773868,
+   "asks_stock": 0.9998435339210536,
+   "asks_customer_segments": 0.28882220629504846,
+   "asks_product_details": 0.0834158230813745,
+   "asks_sales_org": 0.9989168949781914
+  }
+ }
+]

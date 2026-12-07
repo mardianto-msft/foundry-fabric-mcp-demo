@@ -1,0 +1,43 @@
+# azd environments (contain MCP_API_KEY and resource IDs)
+.azure/
+
+# Local secrets / environment files
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Bicep / ARM build output
+infra/*.json
+!infra/main.parameters.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs and temp files
+*.log
+tmp/
+
+# Internal design, planning and review documents (not for distribution)
+claude-mcp-orchestrator-plan.md
+SECURITY-REVIEW.md
+*-plan.md
+*.plan.md
+notes.md
+docs/internal/

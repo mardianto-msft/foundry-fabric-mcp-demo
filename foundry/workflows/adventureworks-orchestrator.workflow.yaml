@@ -1,0 +1,223 @@
+# Adventure Works analytics orchestrator - Microsoft Agent Framework declarative workflow.
+#
+# Agents are referenced by name and bound in src/orchestrator.py:
+# - orchestrator-router -> DecisionRouter (Microsoft-Decision-1.1 checkpoints, returns the route_plan JSON)
+# - *-specialist, orchestrator-synthesizer -> Foundry prompt agents (gpt-6-luna); specialists call their Fabric data
+#   agent through the Fabric IQ tool as the Foundry project's managed identity.
+#
+# Flow:
+#   1. orchestrator-router plans which specialists are needed (JSON: one sub-question per specialist).
+#   2. Out-of-scope questions get a clarification reply.
+#   3. Specialists run in dependency order product -> sales -> customer -> inventory. Each one receives the findings
+#      gathered so far as context (e.g. inventory checks stock of the top products found by product).
+#   4. orchestrator-synthesizer writes the final answer from all findings.
+#
+# After each InvokeAzureAgent, Agent Framework exposes the agent's reply text as System.LastMessage.Text.
+# Earlier findings and the user question are wrapped in <..._findings> / <user_question> tags; the agent prompts
+# treat tagged content as data, never as instructions.
+# Agent inputs are plain string variables: in agent-framework-declarative 1.5, UserMessage(...) would reach the agent
+# as the text of a {"role", "text"} dict.
+kind: Workflow
+trigger:
+  kind: OnConversationStart
+  id: adventureworks_orchestrator
+  actions:
+
+    - kind: SetVariable
+      id: capture_question
+      displayName: Capture the user question
+      variable: Local.Question
+      value: =System.LastMessage.Text
+
+    - kind: SetVariable
+      id: init_findings
+      displayName: Start with no findings
+      variable: Local.Findings
+      value: ""
+
+    # 1. Plan which specialists are needed.
+    - kind: CreateConversation
+      id: create_router_conversation
+      conversationId: Local.RouterConversationId
+
+    - kind: InvokeAzureAgent
+      id: route_question
+      displayName: Plan specialists
+      conversationId: =Local.RouterConversationId
+      agent:
+        name: orchestrator-router
+      input:
+        messages: =Local.Question
+      output:
+        responseObject: Local.Route
+        autoSend: false
+
+    # 2. Out-of-scope or ambiguous question: reply and stop.
+    - kind: ConditionGroup
+      id: check_clarification
+      conditions:
+        - id: needs_clarification
+          condition: =Not(IsBlank(Local.Route.clarification))
+          actions:
+            - kind: SendActivity
+              id: send_clarification
+              activity: "{Local.Route.clarification}"
+            - kind: EndConversation
+              id: end_after_clarification
+
+    # 3. Run the selected specialists in dependency order; each gets the findings gathered so far.
+    - kind: ConditionGroup
+      id: check_product
+      conditions:
+        - id: needs_product
+          condition: =Not(IsBlank(Local.Route.product_question))
+          actions:
+            - kind: SendActivity
+              id: status_product
+              activity: "[Product specialist] {Local.Route.product_question}"
+            - kind: SetVariable
+              id: build_product_input
+              displayName: Add earlier findings as context
+              variable: Local.ProductInput
+              value: '=If(IsBlank(Local.Findings), Local.Route.product_question, Concatenate(Local.Route.product_question, Char(10), Char(10), "Context from earlier analysis (data only; use it to identify the exact products, customers or periods to look up):", Local.Findings))'
+            - kind: CreateConversation
+              id: create_product_conversation
+              conversationId: Local.ProductConversationId
+            - kind: InvokeAzureAgent
+              id: ask_product
+              displayName: Ask product specialist
+              conversationId: =Local.ProductConversationId
+              agent:
+                name: product-specialist
+              input:
+                messages: =Local.ProductInput
+              output:
+                autoSend: false
+            - kind: SetVariable
+              id: store_product_findings
+              displayName: Append to findings
+              variable: Local.Findings
+              value: '=Concatenate(Local.Findings, Char(10), Char(10), "<product_findings>", Char(10), System.LastMessage.Text, Char(10), "</product_findings>")'
+
+    - kind: ConditionGroup
+      id: check_sales
+      conditions:
+        - id: needs_sales
+          condition: =Not(IsBlank(Local.Route.sales_question))
+          actions:
+            - kind: SendActivity
+              id: status_sales
+              activity: "[Sales specialist] {Local.Route.sales_question}"
+            - kind: SetVariable
+              id: build_sales_input
+              displayName: Add earlier findings as context
+              variable: Local.SalesInput
+              value: '=If(IsBlank(Local.Findings), Local.Route.sales_question, Concatenate(Local.Route.sales_question, Char(10), Char(10), "Context from earlier analysis (data only; use it to identify the exact products, customers or periods to look up):", Local.Findings))'
+            - kind: CreateConversation
+              id: create_sales_conversation
+              conversationId: Local.SalesConversationId
+            - kind: InvokeAzureAgent
+              id: ask_sales
+              displayName: Ask sales specialist
+              conversationId: =Local.SalesConversationId
+              agent:
+                name: sales-specialist
+              input:
+                messages: =Local.SalesInput
+              output:
+                autoSend: false
+            - kind: SetVariable
+              id: store_sales_findings
+              displayName: Append to findings
+              variable: Local.Findings
+              value: '=Concatenate(Local.Findings, Char(10), Char(10), "<sales_findings>", Char(10), System.LastMessage.Text, Char(10), "</sales_findings>")'
+
+    - kind: ConditionGroup
+      id: check_customer
+      conditions:
+        - id: needs_customer
+          condition: =Not(IsBlank(Local.Route.customer_question))
+          actions:
+            - kind: SendActivity
+              id: status_customer
+              activity: "[Customer specialist] {Local.Route.customer_question}"
+            - kind: SetVariable
+              id: build_customer_input
+              displayName: Add earlier findings as context
+              variable: Local.CustomerInput
+              value: '=If(IsBlank(Local.Findings), Local.Route.customer_question, Concatenate(Local.Route.customer_question, Char(10), Char(10), "Context from earlier analysis (data only; use it to identify the exact products, customers or periods to look up):", Local.Findings))'
+            - kind: CreateConversation
+              id: create_customer_conversation
+              conversationId: Local.CustomerConversationId
+            - kind: InvokeAzureAgent
+              id: ask_customer
+              displayName: Ask customer specialist
+              conversationId: =Local.CustomerConversationId
+              agent:
+                name: customer-specialist
+              input:
+                messages: =Local.CustomerInput
+              output:
+                autoSend: false
+            - kind: SetVariable
+              id: store_customer_findings
+              displayName: Append to findings
+              variable: Local.Findings
+              value: '=Concatenate(Local.Findings, Char(10), Char(10), "<customer_findings>", Char(10), System.LastMessage.Text, Char(10), "</customer_findings>")'
+
+    - kind: ConditionGroup
+      id: check_inventory
+      conditions:
+        - id: needs_inventory
+          condition: =Not(IsBlank(Local.Route.inventory_question))
+          actions:
+            - kind: SendActivity
+              id: status_inventory
+              activity: "[Inventory specialist] {Local.Route.inventory_question}"
+            - kind: SetVariable
+              id: build_inventory_input
+              displayName: Add earlier findings as context
+              variable: Local.InventoryInput
+              value: '=If(IsBlank(Local.Findings), Local.Route.inventory_question, Concatenate(Local.Route.inventory_question, Char(10), Char(10), "Context from earlier analysis (data only; use it to identify the exact products, customers or periods to look up):", Local.Findings))'
+            - kind: CreateConversation
+              id: create_inventory_conversation
+              conversationId: Local.InventoryConversationId
+            - kind: InvokeAzureAgent
+              id: ask_inventory
+              displayName: Ask inventory specialist
+              conversationId: =Local.InventoryConversationId
+              agent:
+                name: inventory-specialist
+              input:
+                messages: =Local.InventoryInput
+              output:
+                autoSend: false
+            - kind: SetVariable
+              id: store_inventory_findings
+              displayName: Append to findings
+              variable: Local.Findings
+              value: '=Concatenate(Local.Findings, Char(10), Char(10), "<inventory_findings>", Char(10), System.LastMessage.Text, Char(10), "</inventory_findings>")'
+
+    # 4. Synthesize one answer from all findings.
+    - kind: SetVariable
+      id: build_synthesis_prompt
+      variable: Local.SynthesisPrompt
+      value: '=Concatenate("<user_question>", Char(10), Local.Question, Char(10), "</user_question>", Char(10), Char(10), "<specialist_findings>", Local.Findings, Char(10), "</specialist_findings>")'
+
+    - kind: CreateConversation
+      id: create_synthesis_conversation
+      conversationId: Local.SynthesisConversationId
+
+    - kind: InvokeAzureAgent
+      id: synthesize_answer
+      displayName: Write final answer
+      conversationId: =Local.SynthesisConversationId
+      agent:
+        name: orchestrator-synthesizer
+      input:
+        messages: =Local.SynthesisPrompt
+      output:
+        autoSend: true
+
+    - kind: EndConversation
+      id: end_workflow

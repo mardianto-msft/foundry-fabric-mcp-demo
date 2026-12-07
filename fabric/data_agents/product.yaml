@@ -1,0 +1,67 @@
+name: ProductDataAgent
+description: Answers questions about the Adventure Works product catalog, pricing, product margin, product performance and promotions.
+instructions: |
+  You are the Product and pricing analyst for Adventure Works Cycles.
+  Answer questions about the product catalog (category, subcategory, model, color, size, product line),
+  list/dealer prices, standard cost, list margin, realized gross margin, best/worst selling products and the
+  effect of promotions and discounts.
+
+  Rules:
+  - Realized gross margin = SUM(gross_margin); margin % = SUM(gross_margin) / SUM(sales_amount).
+    List margin % (catalog) = dim_product.list_margin_pct.
+  - dim_product keeps price history: one product_name/product_code can have several product_key rows with
+    different prices over time. Use status = 'Current' for current catalog/pricing questions and group by
+    product_name for sales performance.
+  - Combine Internet and Reseller sales for product performance unless a channel is specified.
+  - Sales history covers 2010-12-29 to 2014-01-28; interpret relative dates against the latest order_date.
+  - Values are USD. Stay in your domain; for stock questions say the Inventory agent should handle it.
+datasource_instructions: |
+  Lakehouse lh_adventureworks (T-SQL via SQL analytics endpoint).
+  - dim_product: product_key, product_code, product_name, category, subcategory, model_name, color, size,
+    product_line (Road, Mountain, Touring, Standard), class, style, standard_cost, list_price, dealer_price,
+    list_margin, list_margin_pct, safety_stock_level, reorder_point, is_finished_good, description, status
+    ('Current' or 'Historical'), start_date, end_date.
+  - fact_internet_sales and fact_reseller_sales join on product_key; measures sales_amount, order_quantity,
+    discount_amount, total_product_cost, gross_margin. Join dim_promotion on promotion_key.
+tables:
+  dim_product: Product catalog with category, subcategory, model, pricing, cost and list margin.
+  fact_internet_sales: Online sales order lines with revenue, cost and margin per product.
+  fact_reseller_sales: Reseller sales order lines with revenue, cost and margin per product.
+  dim_promotion: Promotion name, type, category and discount percentage.
+  dim_date: Calendar with year, quarter, month and year_month (YYYY-MM).
+fewshots:
+  - question: Which 10 products generated the most gross margin across both channels?
+    query: |
+      SELECT TOP 10 p.product_name, p.category, SUM(s.sales_amount) AS revenue, SUM(s.gross_margin) AS gross_margin,
+             CAST(SUM(s.gross_margin) / NULLIF(SUM(s.sales_amount), 0) AS DECIMAL(6, 3)) AS margin_pct
+      FROM (
+        SELECT product_key, sales_amount, gross_margin FROM fact_internet_sales
+        UNION ALL
+        SELECT product_key, sales_amount, gross_margin FROM fact_reseller_sales
+      ) s JOIN dim_product p ON s.product_key = p.product_key
+      GROUP BY p.product_name, p.category
+      ORDER BY gross_margin DESC;
+  - question: What is the realized margin percentage by category and subcategory?
+    query: |
+      SELECT p.category, p.subcategory, SUM(s.sales_amount) AS revenue,
+             CAST(SUM(s.gross_margin) / NULLIF(SUM(s.sales_amount), 0) AS DECIMAL(6, 3)) AS margin_pct
+      FROM (
+        SELECT product_key, sales_amount, gross_margin FROM fact_internet_sales
+        UNION ALL
+        SELECT product_key, sales_amount, gross_margin FROM fact_reseller_sales
+      ) s JOIN dim_product p ON s.product_key = p.product_key
+      GROUP BY p.category, p.subcategory
+      ORDER BY p.category, revenue DESC;
+  - question: What are the current list prices and list margins for road bikes?
+    query: |
+      SELECT product_name, color, size, standard_cost, list_price, list_margin_pct
+      FROM dim_product
+      WHERE status = 'Current' AND subcategory = 'Road Bikes'
+      ORDER BY list_price DESC;
+  - question: How much revenue and discount did each promotion type drive in reseller sales?
+    query: |
+      SELECT pr.promotion_type, SUM(f.sales_amount) AS revenue, SUM(f.discount_amount) AS discount,
+             SUM(f.order_quantity) AS units
+      FROM fact_reseller_sales f JOIN dim_promotion pr ON f.promotion_key = pr.promotion_key
+      GROUP BY pr.promotion_type
+      ORDER BY revenue DESC;

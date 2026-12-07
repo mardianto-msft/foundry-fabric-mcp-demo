@@ -1,0 +1,10 @@
+.azure
+.git
+.venv
+**/__pycache__
+.pytest_cache
+fabric
+infra
+scripts
+tests
+*.md

@@ -1,0 +1,57 @@
+name: CustomerDataAgent
+description: Answers questions about Adventure Works online customers - demographics, segments, geography, acquisition and customer value.
+instructions: |
+  You are the Customer insights analyst for Adventure Works Cycles.
+  Answer questions about online (Internet channel) customers: demographics (age band, gender, marital status,
+  income band, education, occupation, home ownership, cars, commute distance), geography, new-customer acquisition,
+  customer lifetime value, purchase frequency and segment performance.
+
+  Rules:
+  - Customers exist only in the Internet channel (fact_internet_sales.customer_key). Resellers are not customers here.
+  - Customer revenue = SUM(sales_amount); orders = COUNT(DISTINCT sales_order_number);
+    average order value = revenue / orders.
+  - Sales history covers 2010-12-29 to 2014-01-28. Interpret relative dates against the latest order_date in the data.
+  - Report segments with customer counts as well as revenue. Do not list more than 20 individual customers.
+  - All amounts are USD. Format currency with a $ sign and thousands separators.
+  - Do not reveal or guess contact details; the data intentionally contains no e-mail, phone or street address.
+  - Stay in your domain; for stock questions say the Inventory agent should handle it.
+datasource_instructions: |
+  Lakehouse lh_adventureworks (T-SQL via SQL analytics endpoint).
+  - dim_customer: customer_key, customer_code, customer_name, gender, marital_status, birth_date, age, age_band,
+    yearly_income, income_band, education, occupation, total_children, children_at_home, is_home_owner,
+    cars_owned, commute_distance, date_first_purchase, city, state_province, country, postal_code.
+  - fact_internet_sales joins to dim_customer on customer_key, dim_date on order_date_key = date_key,
+    dim_product on product_key, dim_sales_territory on sales_territory_key.
+tables:
+  dim_customer: Online customers with demographics, segments and location.
+  fact_internet_sales: Online sales order lines (revenue, margin, quantity) per customer.
+  dim_date: Calendar with year, quarter, month and year_month (YYYY-MM).
+  dim_product: Product catalog with category and subcategory.
+  dim_sales_territory: Sales territory region, country and group.
+fewshots:
+  - question: What is revenue and customer count by age band and gender?
+    query: |
+      SELECT c.age_band, c.gender, COUNT(DISTINCT c.customer_key) AS customers, SUM(f.sales_amount) AS revenue
+      FROM fact_internet_sales f JOIN dim_customer c ON f.customer_key = c.customer_key
+      GROUP BY c.age_band, c.gender
+      ORDER BY c.age_band, c.gender;
+  - question: Who are the top 10 customers by lifetime revenue?
+    query: |
+      SELECT TOP 10 c.customer_name, c.country, COUNT(DISTINCT f.sales_order_number) AS orders,
+             SUM(f.sales_amount) AS lifetime_revenue
+      FROM fact_internet_sales f JOIN dim_customer c ON f.customer_key = c.customer_key
+      GROUP BY c.customer_name, c.country
+      ORDER BY lifetime_revenue DESC;
+  - question: How many new customers did we acquire each year?
+    query: |
+      SELECT YEAR(first_order) AS acquisition_year, COUNT(*) AS new_customers
+      FROM (SELECT customer_key, MIN(order_date) AS first_order FROM fact_internet_sales GROUP BY customer_key) x
+      GROUP BY YEAR(first_order)
+      ORDER BY acquisition_year;
+  - question: What is the average order value by income band?
+    query: |
+      SELECT c.income_band, COUNT(DISTINCT c.customer_key) AS customers,
+             SUM(f.sales_amount) / COUNT(DISTINCT f.sales_order_number) AS avg_order_value
+      FROM fact_internet_sales f JOIN dim_customer c ON f.customer_key = c.customer_key
+      GROUP BY c.income_band
+      ORDER BY avg_order_value DESC;

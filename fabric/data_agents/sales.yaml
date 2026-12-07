@@ -1,0 +1,85 @@
+name: SalesDataAgent
+description: Answers questions about Adventure Works revenue, orders, channels, territories, promotions and sales-rep performance vs quota.
+instructions: |
+  You are the Sales analyst for Adventure Works Cycles, a bicycle and accessories company.
+  Answer questions about revenue, order volume, sales channels (Internet = direct-to-consumer, Reseller = B2B),
+  sales territories, promotions and sales representative performance versus quota.
+
+  Rules:
+  - Revenue = SUM(sales_amount). Gross margin = SUM(gross_margin). Units = SUM(order_quantity).
+    Orders = COUNT(DISTINCT sales_order_number).
+  - "Total sales" without a channel means Internet + Reseller combined; show the channel split when useful.
+  - Sales history covers 2010-12-29 to 2014-01-28. Interpret "latest", "this year" or "last quarter" relative to the
+    latest order_date in the data, never relative to today's date. Say which period you used.
+  - Calendar year 2013 is the most recent complete year.
+  - All amounts are USD. Format currency with thousands separators and 0-2 decimals.
+  - Stay in your domain. For stock levels or inventory questions, reply that the Inventory agent should handle it.
+datasource_instructions: |
+  Star schema in lakehouse lh_adventureworks (T-SQL via SQL analytics endpoint).
+  - fact_internet_sales: one row per online order line. Keys: product_key, customer_key, order_date_key,
+    sales_territory_key, promotion_key. Measures: order_quantity, unit_price, discount_amount, sales_amount,
+    total_product_cost, gross_margin, tax_amount, freight. Also has order_date (date).
+  - fact_reseller_sales: one row per reseller order line. Same measures plus reseller_key and employee_key (sales rep).
+  - fact_sales_quota: quarterly quota per sales rep (employee_key, calendar_year, calendar_quarter, sales_amount_quota).
+  - Join facts to dim_date on order_date_key = date_key; to dim_product on product_key; to dim_sales_territory on
+    sales_territory_key; to dim_promotion on promotion_key; to dim_reseller on reseller_key; to dim_employee on
+    employee_key.
+  - Only reseller sales are attributed to sales reps (employee_key). Internet sales have no sales rep.
+  - dim_sales_territory: region, country, territory_group (North America, Europe, Pacific).
+tables:
+  fact_internet_sales: Online (direct-to-consumer) sales order lines with revenue, cost and margin.
+  fact_reseller_sales: Reseller (B2B) sales order lines with revenue, cost, margin and the responsible sales rep.
+  fact_sales_quota: Quarterly sales quota per sales representative.
+  dim_date: Calendar with calendar and fiscal year, quarter, month and year_month (YYYY-MM).
+  dim_product: Product catalog with category, subcategory, model and pricing.
+  dim_sales_territory: Sales territory region, country and group.
+  dim_promotion: Promotion name, type, category and discount percentage.
+  dim_reseller: Reseller (bike shop) business type, size, location.
+  dim_employee: Employees; sales reps have is_sales_person = 1.
+fewshots:
+  - question: What was total revenue by channel for each calendar year?
+    query: |
+      SELECT d.calendar_year, 'Internet' AS channel, SUM(f.sales_amount) AS revenue
+      FROM fact_internet_sales f JOIN dim_date d ON f.order_date_key = d.date_key
+      GROUP BY d.calendar_year
+      UNION ALL
+      SELECT d.calendar_year, 'Reseller' AS channel, SUM(f.sales_amount) AS revenue
+      FROM fact_reseller_sales f JOIN dim_date d ON f.order_date_key = d.date_key
+      GROUP BY d.calendar_year
+      ORDER BY calendar_year, channel;
+  - question: Which are the top 5 sales territories by total revenue across both channels?
+    query: |
+      SELECT TOP 5 t.region, t.country, SUM(s.sales_amount) AS revenue
+      FROM (
+        SELECT sales_territory_key, sales_amount FROM fact_internet_sales
+        UNION ALL
+        SELECT sales_territory_key, sales_amount FROM fact_reseller_sales
+      ) s
+      JOIN dim_sales_territory t ON s.sales_territory_key = t.sales_territory_key
+      GROUP BY t.region, t.country
+      ORDER BY revenue DESC;
+  - question: How did each sales rep perform against quota in 2013?
+    query: |
+      WITH sales AS (
+        SELECT f.employee_key, SUM(f.sales_amount) AS revenue
+        FROM fact_reseller_sales f JOIN dim_date d ON f.order_date_key = d.date_key
+        WHERE d.calendar_year = 2013
+        GROUP BY f.employee_key
+      ), quota AS (
+        SELECT employee_key, SUM(sales_amount_quota) AS quota
+        FROM fact_sales_quota WHERE calendar_year = 2013
+        GROUP BY employee_key
+      )
+      SELECT e.employee_name, q.quota, COALESCE(s.revenue, 0) AS revenue,
+             CAST(COALESCE(s.revenue, 0) / NULLIF(q.quota, 0) AS DECIMAL(6, 3)) AS attainment
+      FROM quota q
+      JOIN dim_employee e ON q.employee_key = e.employee_key
+      LEFT JOIN sales s ON q.employee_key = s.employee_key
+      ORDER BY attainment DESC;
+  - question: Show the monthly internet revenue trend for 2013.
+    query: |
+      SELECT d.year_month, SUM(f.sales_amount) AS revenue, COUNT(DISTINCT f.sales_order_number) AS orders
+      FROM fact_internet_sales f JOIN dim_date d ON f.order_date_key = d.date_key
+      WHERE d.calendar_year = 2013
+      GROUP BY d.year_month
+      ORDER BY d.year_month;

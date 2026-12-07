@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: foundry-fabric-claude-demo
+
+infra:
+  provider: bicep
+  path: ./infra
+
+hooks:
+  # Generates MCP_API_KEY and sets FABRIC_CAPACITY_ADMIN (signed-in user) when missing.
+  preprovision:
+    shell: sh
+    run: scripts/preprovision.sh
+  # Fabric workspace, lakehouse, data ingestion, data agents, Foundry connections and agents (idempotent).
+  postprovision:
+    shell: sh
+    run: scripts/postprovision.sh
+
+services:
+  mcp:
+    project: .
+    host: containerapp
+    language: docker
+    docker:
+      path: Dockerfile
+      context: .
+      registry: ${AZURE_CONTAINER_REGISTRY_ENDPOINT}

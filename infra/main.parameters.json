@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "principalId": { "value": "${AZURE_PRINCIPAL_ID}" },
+    "principalType": { "value": "${AZURE_PRINCIPAL_TYPE=User}" },
+    "fabricCapacityAdmin": { "value": "${FABRIC_CAPACITY_ADMIN}" },
+    "fabricCapacitySku": { "value": "${FABRIC_CAPACITY_SKU=F2}" },
+    "mcpApiKey": { "value": "${MCP_API_KEY}" },
+    "allowedIpRanges": { "value": "${ALLOWED_IP_RANGES=}" },
+    "mcpImageName": { "value": "${SERVICE_MCP_IMAGE_NAME=}" }
+  }
+}

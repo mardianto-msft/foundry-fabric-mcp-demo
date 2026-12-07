@@ -1,0 +1,11 @@
+# Runtime (container) dependencies
+mcp>=1.20
+azure-identity>=1.17
+azure-ai-projects>=2.2.0
+agent-framework-declarative>=1.5.0
+agent-framework-foundry>=1.16.1
+requests>=2.31
+pyyaml>=6
+uvicorn[standard]>=0.30
+azure-monitor-opentelemetry>=1.8.12
+opentelemetry-instrumentation-httpx>=0.48b0
