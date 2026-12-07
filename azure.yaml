@@ -14,6 +14,11 @@ hooks:
   postprovision:
     shell: sh
     run: scripts/postprovision.sh
+  # Deletes the Fabric workspace before `azd down` removes the capacity (asks for confirmation; see the script).
+  predown:
+    shell: sh
+    run: scripts/predown.sh
+    interactive: true
 
 services:
   mcp:

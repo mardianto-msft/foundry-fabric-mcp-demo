@@ -105,10 +105,23 @@ paused.
 **Remove everything** when you no longer need the demo:
 
 ```bash
-scripts/capacity.sh resume                                  # items on a paused capacity are not accessible
-.venv/bin/python scripts/delete_fabric_workspace.py --yes   # workspace, lakehouse, data agents (not Azure resources)
-azd down --purge                                            # resource group incl. Fabric capacity, Foundry, Container Apps
+azd down --purge
 ```
+
+The `predown` hook ([predown.sh](scripts/predown.sh)) first asks whether to delete the Fabric workspace (lakehouse,
+notebook, data agents), resumes the capacity if needed and deletes it, because Fabric items are not Azure resources and
+`azd down` alone would leave the workspace orphaned. It asks separately because it runs before azd's own confirmation.
+Then `azd down` deletes the resource group (Fabric capacity, Foundry, Container Apps, monitoring), and `--purge` also
+purges the soft-deleted Foundry account so its name and quota are freed.
+
+In non-interactive runs (CI), the hook deletes the workspace only with `DELETE_FABRIC_WORKSPACE=true`:
+
+```bash
+DELETE_FABRIC_WORKSPACE=true azd down --purge --force
+```
+
+To delete only the workspace: `.venv/bin/python scripts/delete_fabric_workspace.py --yes`. Optionally remove the local
+azd environment (it holds the API key) with `azd env remove <name>`.
 
 Then delete the custom connector in Claude (**Customize -> Connectors**).
 
