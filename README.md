@@ -26,18 +26,17 @@ This project provisions all of its own Azure and Fabric resources.
 - Microsoft Fabric tenant settings (Fabric admin portal -> Tenant settings): **Fabric data agents** enabled, and
   **"Service principals can use Fabric APIs"** enabled for the whole organization or a group that will contain the
   Foundry project's managed identity.
-- Tools: Azure CLI, Azure Developer CLI (`azd`), Docker (running), Python 3.12, Git. A .NET 10 runtime is only needed
-  to run the server locally.
+- Tools: Azure CLI, Azure Developer CLI (`azd`), Python 3.12 and Git. No Docker needed: the image is built in Azure
+  Container Registry. A .NET 10 runtime is only needed to run the server locally.
 - A Claude account (the Free plan allows one custom connector).
 
-### Deploy in 6 steps
+### Deploy in 3 steps
 
-1. **Clone the repository and install the Python dependencies** (used by the setup scripts and tests):
+1. **Clone the repository:**
 
    ```bash
    git clone https://github.com/mardianto-msft/foundry-fabric-mcp-demo.git
    cd foundry-fabric-mcp-demo
-   python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
    ```
 
 2. **Sign in** with the account that will administer the Fabric capacity:
@@ -47,41 +46,27 @@ This project provisions all of its own Azure and Fabric resources.
    azd auth login
    ```
 
-3. **Create an azd environment.** Its name becomes the resource group name (`rg-<name>`):
-
-   ```bash
-   azd env new foundry-fabric-claude-demo --location eastus2
-   ```
-
-4. **Provision and deploy everything** (~20-25 minutes the first time):
+3. **Deploy everything** (~30-40 minutes the first time):
 
    ```bash
    azd up
    ```
 
-   The `preup` hook first generates the API key (`MCP_API_KEY`) and sets you as Fabric capacity admin. Then this
-   creates the Azure resources, sets up Fabric (workspace, lakehouse, data ingestion, 4 data agents) and Foundry
-   (connections, specialists, synthesizer), then builds and deploys the MCP server. See
-   [Deployment details](#deployment-details).
+   On the first run, azd asks for an environment name (it becomes the resource group `rg-<name>`), the subscription
+   and the region (choose **East US 2**). Everything else is automated by hooks:
 
-5. **Verify.** Wait ~10 minutes after step 4 for the new Fabric permissions to apply, then run:
+   | Hook | What it does |
+   |---|---|
+   | `preup` / `preprovision` | Generates the API key, sets you as Fabric capacity admin |
+   | Provision | Creates the Azure resources ([Bicep](infra)) |
+   | `postprovision` | Creates `.venv`, sets up Fabric (workspace, lakehouse, data ingestion, 4 data agents) and Foundry (connections, specialists, synthesizer), then **waits until the specialists can read Fabric** |
+   | Deploy | Builds the image in Azure Container Registry and deploys the MCP server |
+   | `postdeploy` | Prints the **Claude connector URL** and how to add it |
 
-   ```bash
-   .venv/bin/python scripts/smoke_test.py
-   ```
-
-   It checks that requests without a valid key get 401, then asks a question and prints the steps, the answer and
-   the per-step timings.
-
-6. **Connect Claude.** Print the connector URL:
-
-   ```bash
-   echo "$(azd env get-value MCP_URL)?key=$(azd env get-value MCP_API_KEY)"
-   ```
-
-   In claude.ai: **Customize -> Connectors -> + Add -> Add custom connector**, paste the URL, keep **No sign-in** and
-   click **Add**. In a new chat, enable the connector under **+ -> Connectors** and ask *"Which 3 bikes generated the
-   most revenue in 2013, and do we have enough stock of them?"*. More options: [Connect Claude](#connect-claude).
+   Then follow the printed instructions to connect Claude: **Customize -> Connectors -> + Add -> Add custom
+   connector**, paste the URL, keep **No sign-in**, click **Add**, enable the connector in a new chat and ask
+   *"Which 3 bikes generated the most revenue in 2013, and do we have enough stock of them?"*. More options:
+   [Connect Claude](#connect-claude). Show the connector details again at any time with `scripts/postdeploy.sh`.
 
 ### Clean up
 
@@ -212,13 +197,16 @@ All in resource group `rg-<azd env name>` (default `rg-foundry-fabric-claude-dem
 
 ## Deployment details
 
-[preprovision.sh](scripts/preprovision.sh) generates `MCP_API_KEY` and sets `FABRIC_CAPACITY_ADMIN` when they are
-missing. It runs as the `preup` hook of `azd up` and the `preprovision` hook of `azd provision`. azd checks the Bicep
+[preprovision.sh](scripts/preprovision.sh) generates `MCP_API_KEY` and sets `FABRIC_CAPACITY_ADMIN` and
+`AZURE_PRINCIPAL_ID` when they are missing. After an `azd down` it clears values that point at deleted resources (such
+as the last deployed image), so the same environment can be deployed again. It runs as the `preup` hook of `azd up`
+and the `preprovision` hook of `azd provision`. azd checks the Bicep
 parameters before preprovision hooks run, so if you start a new environment with `azd provision` instead of `azd up`,
 run `sh scripts/preprovision.sh` once first.
 
 `azd provision` creates the Azure resources, then the postprovision hook ([postprovision.sh](scripts/postprovision.sh))
-runs, in order (all idempotent, ~15 min the first time):
+creates `.venv` (if missing), installs [requirements.txt](requirements.txt) and runs, in order (all idempotent,
+~15-25 min the first time):
 
 | Script | Does |
 |---|---|
@@ -226,9 +214,10 @@ runs, in order (all idempotent, ~15 min the first time):
 | [02_ingest_data.py](scripts/02_ingest_data.py) | Uploads and runs the ingestion notebook (AdventureWorksDW sample; skipped when tables exist, `--force` to rerun) |
 | [03_deploy_data_agents.py](scripts/03_deploy_data_agents.py) | Creates and publishes the 4 data agents |
 | [04_setup_foundry.py](scripts/04_setup_foundry.py) | Project identity -> workspace Viewer, `fabricmcp-*` connections, specialists and synthesizer |
+| [wait_for_fabric_access.py](scripts/wait_for_fabric_access.py) | Asks the sales specialist a small question every minute until its Fabric call succeeds (new Fabric permissions take ~10 minutes to apply; gives up after 20) |
 
-New Fabric permissions can take ~10 minutes to apply; until then the specialists say the data source is unavailable.
-`azd deploy` builds the [Dockerfile](Dockerfile) and updates the container app. Re-running `azd provision` keeps the
+`azd deploy` builds the [Dockerfile](Dockerfile) in Azure Container Registry (`remoteBuild`), updates the container
+app and runs [postdeploy.sh](scripts/postdeploy.sh). Re-running `azd provision` keeps the
 deployed image (`SERVICE_MCP_IMAGE_NAME`) and first resumes a paused Fabric capacity (ARM can't update a paused one).
 
 After changing [requirements.txt](requirements.txt), regenerate the hash-pinned lockfile used by the image and test
@@ -270,6 +259,7 @@ Claude calls `ask_adventureworks`, then `get_answer` until the job is done, and 
 ## Test
 
 ```bash
+.venv/bin/pip install -r requirements-dev.txt     # once: test tools on top of the .venv created by azd up
 .venv/bin/python -m pytest                        # unit tests (router mapping, job store, API key, MCP round trip)
 .venv/bin/python scripts/eval_router.py           # live Decision-1.1 routing on the labelled questions
 .venv/bin/python scripts/test_data_agent.py sales "Revenue by channel in 2013?"     # Fabric data agent directly

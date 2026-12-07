@@ -14,10 +14,15 @@ hooks:
   preprovision:
     shell: sh
     run: scripts/preprovision.sh
-  # Fabric workspace, lakehouse, data ingestion, data agents, Foundry connections and agents (idempotent).
+  # Python env, Fabric workspace, lakehouse, data, data agents, Foundry connections and agents, then waits until the
+  # specialists can read Fabric (idempotent).
   postprovision:
     shell: sh
     run: scripts/postprovision.sh
+  # Prints the Claude connector URL and next steps after `azd deploy` / `azd up`.
+  postdeploy:
+    shell: sh
+    run: scripts/postdeploy.sh
   # Deletes the Fabric workspace before `azd down` removes the capacity (asks for confirmation; see the script).
   predown:
     shell: sh
@@ -33,3 +38,5 @@ services:
       path: Dockerfile
       context: .
       registry: ${AZURE_CONTAINER_REGISTRY_ENDPOINT}
+      # Build the image in Azure Container Registry, so no local Docker is needed.
+      remoteBuild: true
