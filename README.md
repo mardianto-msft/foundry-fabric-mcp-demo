@@ -13,6 +13,15 @@ all four data agents**: the server and the Foundry agents use managed identities
 
 This project provisions all of its own Azure and Fabric resources.
 
+> [!IMPORTANT]
+> **Disclaimer:** This is a sample for demonstration and learning purposes. It is not an official Microsoft product,
+> is not supported by Microsoft, and is not intended for production use as is. It uses the fictional Adventure Works
+> sample data and gives every caller with the API key the same access, with no per-user sign-in. Review security,
+> identity, data protection, cost and compliance requirements before adapting it to real data. Deploying it creates
+> billable Azure and Microsoft Fabric resources; you are responsible for the costs and for removing them. Some services
+> used here (for example Fabric data agents and Foundry tools) may be in preview and change without notice. The
+> software is provided "as is", without warranty of any kind; see [LICENSE](LICENSE).
+
 > Example: *"Which 3 bikes generated the most revenue in 2013, and do we have enough stock of them?"*
 > -> router picks product + inventory -> product finds the top 3 bikes -> inventory checks stock **of those bikes** ->
 > the synthesizer returns one table with a recommendation (about 1 minute).
@@ -513,10 +522,15 @@ Notes:
 
 ```
 infra/                  main.bicep (subscription scope: RG) + resources.bicep
-fabric/                 ingestion notebook, data agent definitions (copied)
-foundry/agents/         specialist and synthesizer prompts (copied, adapted)
-foundry/workflows/      MAF declarative workflow (simplified copy)
+fabric/                 ingestion notebook, data agent definitions
+foundry/agents/         specialist and synthesizer prompts
+foundry/workflows/      MAF declarative workflow
 scripts/                setup, test and teardown scripts
 src/                    server.py (MCP + jobs + API key), orchestrator.py, decision_router.py, telemetry.py, config.py
 tests/                  unit tests and the labelled routing questions
 ```
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). Microsoft Fabric, Microsoft Foundry, Azure and Claude are
+subject to their own terms of service.
