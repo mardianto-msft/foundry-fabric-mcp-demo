@@ -9,7 +9,7 @@ param environmentName string
 @description('Region for all resources')
 param location string
 
-@description('Object ID of the developer running azd (gets Azure AI User for local runs and setup scripts)')
+@description('Object ID of the developer running azd (gets the Foundry User role for local runs and setup scripts)')
 param principalId string
 
 @allowed(['User', 'ServicePrincipal'])

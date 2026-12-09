@@ -41,7 +41,7 @@ with AIProjectClient(endpoint=azd_get("FOUNDRY_PROJECT_ENDPOINT"), credential=Az
             break
         if time.monotonic() >= deadline:
             raise SystemExit(f"Fabric data access is still not ready after {timeout:.0f} minutes ({detail}). "
-                             "Check the Fabric tenant setting 'Service principals can use Fabric APIs', then re-run "
+                             "Check the Fabric tenant setting 'Service principals can call Fabric public APIs', then re-run "
                              "this script or 'azd provision'.")
         print(f"  waiting for Fabric permissions to apply (attempt {attempt}: {detail})")
         time.sleep(60)

@@ -21,11 +21,24 @@ This project provisions all of its own Azure and Fabric resources.
 
 ### Prerequisites
 
-- Azure subscription where you are **Owner** (or Contributor + User Access Administrator), with quota in East US 2 for
-  **gpt-6-luna** (GlobalStandard, 50K TPM) and **Microsoft-Decision-1.1** (GlobalStandard, 100).
-- Microsoft Fabric tenant settings (Fabric admin portal -> Tenant settings): **Fabric data agents** enabled, and
-  **"Service principals can use Fabric APIs"** enabled for the whole organization or a group that will contain the
-  Foundry project's managed identity.
+- **Azure:** on the subscription, **Owner**, or **Contributor** plus **User Access Administrator** (or Role Based
+  Access Control Administrator). The deployment creates the resource group at subscription scope and assigns roles to
+  you and to the managed identities. Quota in East US 2 for **gpt-6-luna** (GlobalStandard, 50K TPM) and
+  **Microsoft-Decision-1.1** (GlobalStandard, 100).
+- **Microsoft Entra ID:** no directory role, app registration, user or group is needed. The scripts only read your own
+  profile (`az ad signed-in-user show`).
+- **Microsoft Fabric:** you need no Fabric admin role (the deployment makes you capacity admin and workspace admin),
+  but a Fabric administrator must enable these tenant settings (Admin portal -> Tenant settings; changes can take up
+  to an hour to apply):
+
+  | Tenant setting | Why |
+  |---|---|
+  | **Users can use Copilot and other features powered by Azure OpenAI** | Fabric data agents run on it |
+  | **Service principals can call Fabric public APIs** (Developer settings), for the whole organization or a security group that contains the Foundry project's managed identity | The Foundry specialists call the data agents as that managed identity |
+  | **Users can create Fabric items** and permission to create workspaces, for you | The setup scripts create the workspace, lakehouse, notebook and data agents |
+
+  The capacity is in East US 2, so the settings for processing or storing Azure OpenAI data outside the capacity's
+  region aren't needed.
 - Tools: Azure CLI, Azure Developer CLI (`azd`), Python 3.12 and Git. No Docker needed: the image is built in Azure
   Container Registry. A .NET 10 runtime is only needed to run the server locally.
 - A Claude account (the Free plan allows one custom connector).
@@ -126,7 +139,7 @@ flowchart LR
 | Hop | Identity / auth |
 |---|---|
 | Claude -> MCP server | Shared API key: `x-api-key` header, `Authorization: Bearer`, or `?key=` in the connector URL |
-| MCP server -> Foundry agents and Decision-1.1 | Container app's user-assigned managed identity (Azure AI User on the Foundry account) |
+| MCP server -> Foundry agents and Decision-1.1 | Container app's user-assigned managed identity (**Foundry User** role, formerly Azure AI User, on the Foundry account) |
 | Specialist -> Fabric data agent | Foundry project's system-assigned managed identity (`ProjectManagedIdentity` connection), Viewer on the Fabric workspace |
 
 ### Workflow

@@ -18,7 +18,7 @@ param allowedIpRanges array = []
 @description('Image deployed by `azd deploy` (SERVICE_MCP_IMAGE_NAME); keeps the running image on re-provision.')
 param mcpImageName string = ''
 
-var azureAiUserRoleId = '53ca6127-db72-4b80-b1b0-d745d6d5456d'
+var azureAiUserRoleId = '53ca6127-db72-4b80-b1b0-d745d6d5456d' // Foundry User
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 var accountName = 'ai-awclaude-${resourceToken}'
 var projectName = 'aw-claude'
@@ -92,7 +92,7 @@ resource appInsightsConnection 'Microsoft.CognitiveServices/accounts/projects/co
   }
 }
 
-// Azure AI User on the account covers the projects (agents) and the decision endpoint.
+// Foundry User (formerly Azure AI User) on the account covers the projects (agents) and the decision endpoint.
 resource developerAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(account.id, principalId, azureAiUserRoleId)
   scope: account
