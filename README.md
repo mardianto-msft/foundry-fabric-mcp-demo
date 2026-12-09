@@ -1,5 +1,20 @@
 # Adventure Works analytics for Claude (remote MCP server)
 
+This is a sample solution that shows how to build an **orchestration layer on Microsoft Foundry** that routes business
+questions to downstream **Microsoft Fabric data agents**, and how to use it from the **Claude apps** (claude.ai on the
+web, Claude Desktop and Cowork) through a **custom connector** (remote MCP server).
+
+How the pieces fit:
+
+- **Orchestration:** a **Microsoft Agent Framework (MAF)** workflow, packaged as a remote MCP server on Azure Container
+  Apps, plans and runs each request. It uses models and agents hosted in **Microsoft Foundry**: the
+  **Microsoft-Decision-1.1** model decides which domains a question needs, Foundry agents answer each part, and a
+  Foundry agent writes the final answer.
+- **Downstream data:** each Foundry specialist agent (sales, customer, product, inventory) calls one **Fabric data
+  agent** through the Fabric IQ tool. The data agent turns the question into SQL over a Fabric lakehouse.
+- **Chat front end:** the Claude app calls the MCP server's tools and shows the answer. Claude doesn't need to know
+  about Foundry or Fabric.
+
 Ask business questions about the fictitious bike company **Adventure Works Cycles** from **claude.ai, Claude Desktop
 or Cowork**. A remote MCP server on Azure Container Apps runs an orchestrator that:
 
