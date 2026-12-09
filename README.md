@@ -1,4 +1,6 @@
-# Adventure Works analytics for Claude (remote MCP server)
+# Microsoft Foundry orchestration of Fabric data agents for Claude
+
+*Sample: Adventure Works analytics in the Claude apps through a remote MCP server.*
 
 This is a sample solution that shows how to build an **orchestration layer on Microsoft Foundry** that routes business
 questions to downstream **Microsoft Fabric data agents**, and how to use it from the **Claude apps** (claude.ai on the
